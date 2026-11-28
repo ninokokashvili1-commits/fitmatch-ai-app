@@ -5,7 +5,6 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { email, q1, q2, q3, q4, q5, consent } = body;
 
-    // 1. Server-side ვალიდაცია
     if (!q1 || !q2?.trim() || !q3?.trim() || !q4?.trim() || !q5) {
       return NextResponse.json(
         { success: false, error: "გთხოვთ შეავსოთ ყველა სავალდებულო კითხვა." },
@@ -30,7 +29,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. გაგზავნა Google Apps Script-ზე secret-თან ერთად
     const response = await fetch(scriptUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
