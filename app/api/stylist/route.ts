@@ -11,7 +11,6 @@ export async function POST(req: Request) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-3.8-flash" });
 
     const prompt = `შენ ხარ FitMatch AI — პროფესიონალი პერსონალური სტილისტი და მოდის ექსპერტი.
 გააანალიზე მომხმარებლის ფოტო (პირველი სურათი) და შერჩეული ტანსაცმელი (მეორე სურათი).
@@ -30,13 +29,33 @@ export async function POST(req: Request) {
     const garmentBase64 = garmentImage.split(",")[1];
     const garmentMime = garmentImage.split(";")[0].split(":")[1] || "image/jpeg";
 
-    const result = await model.generateContent([
+    const contentParts = [
       prompt,
       { inlineData: { data: userBase64, mimeType: userMime } },
       { inlineData: { data: garmentBase64, mimeType: garmentMime } },
-    ]);
+    ];
 
-    return NextResponse.json({ advice: result.response.text() });
+    // ცდის რამდენიმე მოდელს მიყოლებით, თუ რომელიმე 503-ით გადატვირთულია
+    const modelsToTry = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3.5-flash"];
+    let adviceText = "";
+    let lastError: unknown = null;
+
+    for (const modelName of modelsToTry) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(contentParts);
+        adviceText = result.response.text();
+        if (adviceText) break;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    if (!adviceText) {
+      throw lastError || new Error("AI სერვერი დროებით გადატვირთულია, სცადეთ 10 წამში");
+    }
+
+    return NextResponse.json({ advice: adviceText });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "შეცდომა AI სტილისტის ანალიზისას";
     return NextResponse.json({ error: message }, { status: 500 });
