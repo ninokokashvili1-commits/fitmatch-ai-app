@@ -122,7 +122,12 @@ export default function FitMatchApp() {
             </div>
           </div>
           <div className="text-xs text-slate-400">
-            Vibe Coding • Agentic AI
+           <a
+  href="/survey"
+  className="text-xs font-medium px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition"
+>
+  კითხვარის შევსება →
+</a>
           </div>
         </div>
       </header>
