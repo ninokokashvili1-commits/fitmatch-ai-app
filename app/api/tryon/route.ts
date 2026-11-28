@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const result = await client.predict("/tryon", {
       dict: { background: userBlob, layers: [], composite: null },
       garm_img: garmentBlob,
-      garment_des: description || "stylish upper body garment",
+      garment_des: description || "stylish dress or upper body garment",
       is_checked: true,
       is_checked_crop: false,
       denoise_steps: 30,
@@ -46,7 +46,15 @@ export async function POST(req: Request) {
       throw new Error("მოდელმა სურათი ვერ დააბრუნა");
     }
 
-    return NextResponse.json({ resultUrl });
+    // სურათის გადმოწერა სერვერზე და Base64-ად გარდაქმნა, რომ ბრაუზერში უპრობლემოდ გამოჩნდეს
+    const imgRes = await fetch(resultUrl, {
+      headers: { Authorization: `Bearer ${hfToken}` },
+    });
+    const arrayBuffer = await imgRes.arrayBuffer();
+    const base64Image = Buffer.from(arrayBuffer).toString("base64");
+    const mimeType = imgRes.headers.get("content-type") || "image/png";
+
+    return NextResponse.json({ resultUrl: `data:${mimeType};base64,${base64Image}` });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Virtual Try-On სერვერი დროებით გადატვირთულია";
     return NextResponse.json({ error: message }, { status: 500 });
